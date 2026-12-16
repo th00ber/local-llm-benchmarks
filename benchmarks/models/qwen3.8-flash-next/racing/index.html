@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neon Rush 3D — Arcade Racing</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="hud">
+      <!-- top-left: title, lap, checkpoints -->
+      <div class="panel panel-topleft">
+        <div class="title">NEON RUSH</div>
+        <div class="subtitle">3D ARCADE RACING</div>
+        <div id="hud-lap" class="lap">Lap 1 / 3</div>
+        <div id="hud-cp" class="cp-row">
+          <span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span>
+        </div>
+      </div>
+
+      <!-- top-right: timer -->
+      <div class="panel panel-topright">
+        <div class="label">TIME</div>
+        <div id="hud-time" class="time">0:00.00</div>
+      </div>
+
+      <!-- center toast -->
+      <div id="hud-toast" class="toast"></div>
+
+      <!-- start hint -->
+      <div id="hud-start-hint" class="start-hint show">Press Z / ↑ to start!</div>
+
+      <!-- bottom-left: instructions -->
+      <div class="panel panel-bottomleft">
+        <div class="keys">
+          <b>Z / ↑</b> accelerate &nbsp;·&nbsp; <b>S / ↓</b> brake &amp; reverse
+          &nbsp;·&nbsp; <b>Q / ←</b> steer left &nbsp;·&nbsp; <b>D / →</b> steer right
+          &nbsp;·&nbsp; <b>R</b> restart
+        </div>
+      </div>
+
+      <!-- bottom-right: speed + restart -->
+      <div class="panel panel-bottomright">
+        <div id="hud-speed" class="speed">0 km/h</div>
+        <button id="hud-restart" type="button">Restart</button>
+      </div>
+
+      <!-- race complete overlay -->
+      <div id="hud-complete" class="complete">
+        <div class="complete-box">
+          <div class="complete-title">RACE COMPLETE!</div>
+          <div class="complete-line">Final time</div>
+          <div id="hud-final-time" class="final-time">0:00.00</div>
+          <div class="complete-hint">Press <b>R</b> or click Restart to race again</div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

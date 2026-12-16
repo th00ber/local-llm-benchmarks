@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kanban Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ============ Base & layout ============ */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding-bottom: 70px
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 17, 23, .8);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, .06)
+    }
+
+    .topbar h1 {
+      font-size: 19px;
+      font-weight: 700
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap
+    }
+
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 14px;
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 8px;
+      color: #e2e8f0;
+      padding: 8px 12px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, .25)
+    }
+
+    #search {
+      width: 240px
+    }
+
+    /* ============ Board & glassmorphism columns ============ */
+    #board {
+      display: flex;
+      gap: 20px;
+      padding: 24px;
+      align-items: flex-start;
+      overflow-x: auto
+    }
+
+    .column {
+      flex: 0 0 280px;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+      padding: 14px;
+      transition: border-color .2s, box-shadow .2s
+    }
+
+    .column.drag-over {
+      border-color: #6366f1;
+      animation: pulse 1.2s ease-in-out infinite
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(99, 102, 241, .35)
+      }
+
+      50% {
+        box-shadow: 0 0 0 7px rgba(99, 102, 241, .10)
+      }
+    }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px
+    }
+
+    .col-title {
+      font-weight: 600;
+      font-size: 15px;
+      flex: 1;
+      cursor: default;
+      word-break: break-word
+    }
+
+    .col-del {
+      opacity: 0;
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: opacity .2s, background .2s
+    }
+
+    .column:hover .col-del {
+      opacity: .7
+    }
+
+    .col-del:hover:not(:disabled) {
+      background: rgba(248, 113, 113, .15);
+      opacity: 1
+    }
+
+    .col-del:disabled {
+      cursor: not-allowed;
+      color: #475569
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 44px
+    }
+
+    .cards:empty::after {
+      content: 'Drop cards here';
+      font-size: 12px;
+      color: #475569;
+      border: 1px dashed rgba(255, 255, 255, .12);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center
+    }
+
+    .drop-indicator {
+      height: 3px;
+      border-radius: 3px;
+      background: #6366f1;
+      box-shadow: 0 0 8px rgba(99, 102, 241, .8)
+    }
+
+    /* ============ Cards ============ */
+    .card {
+      position: relative;
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: grab;
+      transition: transform .2s, box-shadow .2s, opacity .3s
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .45)
+    }
+
+    .card.dragging {
+      opacity: .4
+    }
+
+    .card.filtered-out {
+      display: none
+    }
+
+    .card.removing {
+      animation: fadeout .3s ease forwards;
+      pointer-events: none
+    }
+
+    @keyframes fadeout {
+      to {
+        opacity: 0;
+        transform: scale(.85)
+      }
+    }
+
+    .card.done {
+      opacity: .55
+    }
+
+    .card.done .card-title {
+      text-decoration: line-through;
+      color: #94a3b8
+    }
+
+    .card-title {
+      font-weight: 500;
+      font-size: 14px;
+      margin-bottom: 6px;
+      padding-right: 22px
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+      letter-spacing: .3px
+    }
+
+    .badge.low {
+      background: rgba(34, 197, 94, .16);
+      color: #4ade80
+    }
+
+    .badge.medium {
+      background: rgba(245, 158, 11, .16);
+      color: #fbbf24
+    }
+
+    .badge.high {
+      background: rgba(239, 68, 68, .16);
+      color: #f87171
+    }
+
+    .due {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 6px
+    }
+
+    .due.overdue {
+      color: #f87171;
+      font-weight: 600
+    }
+
+    .card-del {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      opacity: 0;
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: opacity .2s, background .2s
+    }
+
+    .card:hover .card-del {
+      opacity: .8
+    }
+
+    .card-del:hover {
+      background: rgba(248, 113, 113, .15);
+      opacity: 1
+    }
+
+    .desc {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #94a3b8
+    }
+
+    .desc summary {
+      cursor: pointer;
+      font-size: 11px;
+      color: #64748b;
+      outline: none
+    }
+
+    .desc summary:hover {
+      color: #94a3b8
+    }
+
+    /* ============ Buttons & inline mini-forms ============ */
+    .add-card-btn,
+    .add-col-btn {
+      margin-top: 12px;
+      width: 100%;
+      background: none;
+      border: 1px dashed rgba(255, 255, 255, .15);
+      color: #94a3b8;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      transition: border-color .2s, color .2s, background .2s
+    }
+
+    .add-card-btn:hover,
+    .add-col-btn:hover {
+      border-color: #6366f1;
+      color: #c7d2fe;
+      background: rgba(99, 102, 241, .08)
+    }
+
+    .add-col-wrap {
+      flex: 0 0 200px
+    }
+
+    .mini-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      background: rgba(10, 12, 18, .6);
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 10px;
+      padding: 10px
+    }
+
+    .mini-form .row {
+      display: flex;
+      gap: 6px
+    }
+
+    .mini-form button {
+      flex: 1;
+      padding: 6px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      font-family: inherit;
+      font-size: 13px;
+      transition: filter .2s
+    }
+
+    .mini-form button:hover {
+      filter: brightness(1.2)
+    }
+
+    .mini-form .save {
+      background: #6366f1;
+      color: #fff
+    }
+
+    .mini-form .cancel {
+      background: rgba(255, 255, 255, .1);
+      color: #cbd5e1
+    }
+
+    .rename {
+      width: 100%;
+      font-size: 15px;
+      font-weight: 600
+    }
+
+    /* ============ Statistics bar (fixed bottom) ============ */
+    #stats {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      gap: 26px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      background: rgba(20, 23, 32, .92);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(255, 255, 255, .08);
+      font-size: 13px;
+      color: #94a3b8;
+      z-index: 20
+    }
+
+    #stats b {
+      color: #c7d2fe;
+      font-weight: 700
+    }
+
+    /* ============ Responsive ============ */
+    @media(max-width:640px) {
+      .topbar {
+        flex-direction: column;
+        align-items: stretch
+      }
+
+      #search {
+        width: 100%
+      }
+
+      #board {
+        padding: 16px;
+        gap: 14px
+      }
+
+      .column {
+        flex-basis: 240px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <h1>&#128203; Kanban Board</h1>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search cards by title&#8230;" autocomplete="off">
+      <select id="prioFilter" title="Priority filter">
+        <option value="all">All priorities</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+    </div>
+  </header>
+  <main id="board"></main>
+  <footer id="stats"></footer>
+  <script>
+    /* ================= State ================= */
+    const LS_KEY = 'kanban-board-v1';
+    const ICON = { trash: '\u{1F5D1}', x: '\u2715', warn: '\u26A0\uFE0F', cal: '\u{1F4C5}', plus: '\uFF0B' };
+    const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    function defaultState() {
+      const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+      return {
+        columns: [
+          {
+            id: 'backlog', title: 'Backlog', cards: [
+              { id: uid(), title: 'Research competitors', desc: 'Analyze 3 competitor products and note key differentiators.', priority: 'low', due: day(14) },
+              { id: uid(), title: 'Define user personas', desc: '', priority: 'medium', due: day(7) }]
+          },
+          {
+            id: 'todo', title: 'To Do', cards: [
+              { id: uid(), title: 'Design landing page', desc: 'Hero section, feature grid and pricing table.', priority: 'high', due: day(2) },
+              { id: uid(), title: 'Set up analytics', desc: '', priority: 'low', due: day(10) }]
+          },
+          {
+            id: 'progress', title: 'In Progress', cards: [
+              { id: uid(), title: 'Implement auth flow', desc: 'OAuth providers + session handling.', priority: 'high', due: day(-2) }]
+          },
+          {
+            id: 'done', title: 'Done', cards: [
+              { id: uid(), title: 'Project scaffolding', desc: 'Repo, tooling and CI pipeline are set up.', priority: 'medium', due: day(-6) }]
+          }
+        ]
+      };
+    }
+
+    let state = load();                          // persisted board state
+    const filters = { search: '', priority: 'all' }; // live filters (not persisted)
+    let dragId = null;                           // id of the card currently being dragged
+
+    /* ================= Persistence ================= */
+    function load() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.columns)) return s; }
+      } catch (e) { /* corrupted data -> start fresh */ }
+      return defaultState();
+    }
+    function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+    function update() { save(); render(); }
+    /* ---------- Helpers ---------- */
+    const findCol = id => state.columns.find(c => c.id === id);
+    function findCard(id) {
+      for (const col of state.columns) { const card = col.cards.find(k => k.id === id); if (card) return { col, card }; }
+      return null;
+    }
+    function isOverdue(due) {
+      if (!due) return false;
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      return new Date(due + 'T00:00:00') < today;
+    }
+    function matchesFilters(card) {
+      if (filters.priority !== 'all' && card.priority !== filters.priority) return false;
+      if (filters.search && !card.title.toLowerCase().includes(filters.search)) return false;
+      return true;
+    }
+
+    /* ================= Rendering ================= */
+    function render() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+      state.columns.forEach(col => board.appendChild(renderColumn(col)));
+      board.appendChild(addColumnControl());
+      renderStats();
+    }
+    function renderColumn(col) {
+      const el = document.createElement('div'); el.className = 'column';
+      const header = document.createElement('div'); header.className = 'col-header';
+      const title = document.createElement('div');
+      title.className = 'col-title'; title.textContent = col.title; title.title = 'Double-click to rename';
+      title.addEventListener('dblclick', () => startRename(title, col));
+      const del = document.createElement('button');
+      del.className = 'col-del'; del.textContent = ICON.trash;
+      del.title = col.cards.length ? 'Delete column (must be empty first)' : 'Delete column';
+      del.disabled = col.cards.length > 0;
+      del.addEventListener('click', () => {
+        if (!col.cards.length) { state.columns = state.columns.filter(c => c.id !== col.id); update(); }
+      });
+      const cards = document.createElement('div'); cards.className = 'cards';
+      col.cards.forEach(card => cards.appendChild(renderCard(card, col)));
+      /* Drop-zone behaviour (native HTML5 drag & drop) */
+      el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); showIndicator(cards, e); });
+      el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) { el.classList.remove('drag-over'); clearIndicator(cards); } });
+      el.addEventListener('drop', e => {
+        e.preventDefault(); el.classList.remove('drag-over'); clearIndicator(cards);
+        if (dragId) moveCard(dragId, col.id, dropIndex(cards, e));
+      });
+      const btn = document.createElement('button');
+      btn.className = 'add-card-btn'; btn.textContent = ICON.plus + ' Add card';
+      btn.addEventListener('click', () => showCardForm(el, col, btn));
+      el.append(header, cards, btn);
+      return el;
+    }
+
+    function moveCard(cardId, toColId, idx) {
+      const src = findCard(cardId); if (!src) return;
+      const toCol = findCol(toColId), fromCol = src.col;
+      if (fromCol === toCol && idx > fromCol.cards.indexOf(src.card)) idx--;
+      fromCol.cards = fromCol.cards.filter(c => c.id !== cardId);
+      toCol.cards.splice(Math.min(idx, toCol.cards.length), 0, src.card);
+      update();
+    }
+    /* ---------- Drop indicator & index calculation ---------- */
+    function clearIndicator(cards) { const ind = cards.querySelector('.drop-indicator'); if (ind) ind.remove(); }
+    function indicatorPos(cards, e) {
+      const els = [...cards.querySelectorAll('.card')];
+      for (let i = 0; i < els.length; i++) {
+        const r = els[i].getBoundingClientRect();
+        if (e.clientY < r.top + r.height / 2) return i;
+      }
+      return els.length;
+    }
+    function showIndicator(cards, e) {
+      clearIndicator(cards);
+      const els = [...cards.querySelectorAll('.card')];
+      const pos = indicatorPos(cards, e);
+      const ind = document.createElement('div'); ind.className = 'drop-indicator';
+      if (pos >= els.length) cards.appendChild(ind); else cards.insertBefore(ind, els[pos]);
+    }
+    const dropIndex = indicatorPos;
+    function renderCard(card, col) {
+      const el = document.createElement('div');
+      el.className = 'card' + (col.id === 'done' ? ' done' : '');
+      if (!matchesFilters(card)) el.classList.add('filtered-out'); // keeps layout space (gap)
+      el.draggable = true;
+      const t = document.createElement('div'); t.className = 'card-title'; t.textContent = card.title;
+      const b = document.createElement('span'); b.className = 'badge ' + card.priority; b.textContent = cap(card.priority);
+      el.append(t, b);
+      if (card.desc) {
+        const d = document.createElement('details'); d.className = 'desc';
+        const s = document.createElement('summary'); s.textContent = 'Details';
+        const p = document.createElement('div'); p.textContent = card.desc;
+        d.append(s, p); el.appendChild(d);
+      }
+      if (card.due) {
+        const du = document.createElement('div');
+        du.className = 'due' + (isOverdue(card.due) ? ' overdue' : '');
+        du.textContent = (isOverdue(card.due) ? ICON.warn + ' ' : ICON.cal + ' ') + card.due;
+        el.appendChild(du);
+      }
+      const del = document.createElement('button');
+      del.className = 'card-del'; del.textContent = ICON.x; del.title = 'Delete card';
+      del.addEventListener('click', () => {
+        el.classList.add('removing'); el.draggable = false;
+        el.addEventListener('animationend', () => {
+          const f = findCard(card.id);
+          if (f) { f.col.cards = f.col.cards.filter(c => c.id !== card.id); update(); }
+        }, { once: true });
+      });
+      /* HTML5 drag & drop hooks */
+      el.addEventListener('dragstart', e => {
+        dragId = card.id; el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', card.id); } catch (err) { }
+      });
+      el.addEventListener('dragend', () => {
+        el.classList.remove('dragging'); dragId = null;
+        document.querySelectorAll('.column.drag-over').forEach(x => x.classList.remove('drag-over'));
+        document.querySelectorAll('.drop-indicator').forEach(x => x.remove());
+      });
+      el.append(del);
+      return el;
+    }
+    /* ================= Inline mini forms (no prompt()) ================= */
+    function showCardForm(colEl, col, btn) {
+      if (colEl.querySelector('.mini-form')) return;
+      btn.style.display = 'none';
+      const form = document.createElement('div'); form.className = 'mini-form';
+      const ti = document.createElement('input'); ti.placeholder = 'Title (required)';
+      const sel = document.createElement('select');
+      ['low', 'medium', 'high'].forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = cap(p); sel.appendChild(o); });
+      const di = document.createElement('input'); di.type = 'date'; di.title = 'Due date';
+      const ta = document.createElement('textarea'); ta.placeholder = 'Description (optional)'; ta.rows = 2;
+      const row = document.createElement('div'); row.className = 'row';
+      const sv = document.createElement('button'); sv.className = 'save'; sv.textContent = 'Save';
+      const ca = document.createElement('button'); ca.className = 'cancel'; ca.textContent = 'Cancel';
+      row.append(sv, ca); form.append(ti, sel, di, ta, row);
+      colEl.appendChild(form); ti.focus();
+      const close = () => { form.remove(); btn.style.display = ''; };
+      ca.addEventListener('click', close);
+      sv.addEventListener('click', () => {
+        const title = ti.value.trim();
+        if (!title) { ti.style.borderColor = '#f87171'; ti.focus(); return; }
+        col.cards.push({ id: uid(), title, desc: ta.value.trim(), priority: sel.value, due: di.value });
+        close(); update();
+      });
+      ti.addEventListener('keydown', e => { if (e.key === 'Enter') sv.click(); if (e.key === 'Escape') close(); });
+    }
+
+    /* ---------- Column rename (double-click header) ---------- */
+    function startRename(titleEl, col) {
+      const input = document.createElement('input');
+      input.className = 'rename'; input.value = col.title;
+      titleEl.replaceWith(input); input.focus(); input.select();
+      let settled = false;
+      const finish = keep => { if (settled) return; settled = true; if (keep) { col.title = input.value.trim() || col.title; update(); } else render(); };
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+      input.addEventListener('blur', () => finish(true));
+    }
+    /* ---------- Add column (inline form) ---------- */
+    function addColumnControl() {
+      const wrap = document.createElement('div'); wrap.className = 'add-col-wrap';
+      const btn = document.createElement('button'); btn.className = 'add-col-btn'; btn.textContent = ICON.plus + ' Add Column';
+      btn.addEventListener('click', () => {
+        const form = document.createElement('div'); form.className = 'mini-form';
+        const input = document.createElement('input'); input.placeholder = 'Column name'; input.className = 'rename';
+        const row = document.createElement('div'); row.className = 'row';
+        const ok = document.createElement('button'); ok.className = 'save'; ok.textContent = 'Add';
+        const ca = document.createElement('button'); ca.className = 'cancel'; ca.textContent = ICON.x;
+        row.append(ok, ca); form.append(input, row);
+        wrap.innerHTML = ''; wrap.appendChild(form); input.focus();
+        const add = () => { const name = input.value.trim(); if (!name) { input.style.borderColor = '#f87171'; return; } state.columns.push({ id: uid(), title: name, cards: [] }); update(); };
+        ok.addEventListener('click', add);
+        ca.addEventListener('click', render);
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') add(); if (e.key === 'Escape') render(); });
+      });
+      wrap.appendChild(btn);
+      return wrap;
+    }
+    /* ================= Statistics bar ================= */
+    function renderStats() {
+      const cards = state.columns.flatMap(c => c.cards);
+      const total = cards.length;
+      const done = findCol('done') ? findCol('done').cards.length : 0;
+      const overdue = cards.filter(c => isOverdue(c.due)).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('stats').innerHTML =
+        '<span>Total: <b>' + total + '</b></span>' +
+        '<span>Overdue: <b>' + overdue + '</b></span>' +
+        '<span>Done: <b>' + done + '</b></span>' +
+        '<span>Completion: <b>' + pct + '%</b></span>';
+    }
+
+    /* ================= Filters ================= */
+    document.getElementById('search').addEventListener('input', e => {
+      filters.search = e.target.value.toLowerCase().trim(); render();
+    });
+    document.getElementById('prioFilter').addEventListener('change', e => {
+      filters.priority = e.target.value; render();
+    });
+
+    /* ================= Boot ================= */
+    render();
+  </script>
+</body>
+
+</html>

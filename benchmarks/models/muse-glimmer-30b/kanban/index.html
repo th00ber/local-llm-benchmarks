@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanban Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0f1117;
+      --bg-secondary: #1a1d24;
+      --bg-tertiary: #252836;
+      --text-primary: #e8eaf0;
+      --text-secondary: #a0a8b8;
+      --text-muted: #6b7280;
+      --border: rgba(255, 255, 255, 0.1);
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --priority-low: #10b981;
+      --priority-medium: #f59e0b;
+      --priority-high: #ef4444;
+      --done-bg: rgba(16, 185, 129, 0.1);
+      --done-text: #6ee7b7;
+      --accent: #6366f1;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #f1f5f9;
+      --text-primary: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border: rgba(0, 0, 0, 0.1);
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      --glass-bg: rgba(255, 255, 255, 0.7);
+      --glass-border: rgba(0, 0, 0, 0.1);
+      --done-bg: rgba(16, 185, 129, 0.1);
+      --done-text: #059669;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    .filters {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    #search {
+      padding: 0.5rem 1rem;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      width: 250px;
+    }
+
+    #priority-filter {
+      padding: 0.5rem 1rem;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+    }
+
+    #theme-toggle {
+      padding: 0.5rem 1rem;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    main {
+      flex: 1;
+      padding: 2rem;
+      overflow-x: auto;
+    }
+
+    #board {
+      display: flex;
+      gap: 1.5rem;
+      min-width: max-content;
+      padding-bottom: 2rem;
+    }
+
+    .column {
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--glass-border);
+      border-radius: 1rem;
+      width: 300px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      transition: all 0.3s ease;
+    }
+
+    .column.drop-target {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
+      transform: scale(1.02);
+    }
+
+    .column-header {
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .column-title {
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: text;
+    }
+
+    .column-actions {
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .column:hover .column-actions {
+      opacity: 1;
+    }
+
+    .delete-column-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.25rem;
+    }
+
+    .cards-container {
+      flex: 1;
+      padding: 1rem;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      cursor: grab;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+
+    .card.dragging {
+      opacity: 0.5;
+      cursor: grabbing;
+    }
+
+    .card.done {
+      background: var(--done-bg);
+      opacity: 0.8;
+    }
+
+    .card-title {
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      font-size: 0.95rem;
+    }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .priority-badge {
+      padding: 0.25rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .priority-low {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--priority-low);
+    }
+
+    .priority-medium {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--priority-medium);
+    }
+
+    .priority-high {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--priority-high);
+    }
+
+    .due-date {
+      color: var(--text-secondary);
+    }
+
+    .due-date.overdue {
+      color: var(--priority-high);
+      font-weight: 600;
+    }
+
+    .delete-card-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s;
+      font-size: 1.2rem;
+    }
+
+    .card:hover .delete-card-btn {
+      opacity: 1;
+    }
+
+    .add-card-btn {
+      margin: 1rem;
+      padding: 0.75rem;
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 0.5rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .add-card-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .add-column-btn {
+      padding: 1rem;
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 1rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 1rem;
+      width: 300px;
+      height: fit-content;
+      transition: all 0.2s;
+    }
+
+    .add-column-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .add-card-form {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .add-card-form input,
+    .add-card-form select,
+    .add-card-form textarea {
+      padding: 0.5rem;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      color: var(--text-primary);
+      font-family: inherit;
+    }
+
+    .add-card-form textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .save-btn,
+    .cancel-btn {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .save-btn {
+      background: var(--accent);
+      color: white;
+    }
+
+    .cancel-btn {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+    }
+
+    .card-description {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .desc-toggle {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+    }
+
+    footer {
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-around;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 768px) {
+      header {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      .filters {
+        width: 100%;
+        justify-content: space-between;
+      }
+      
+      #search {
+        width: 150px;
+      }
+      
+      main {
+        padding: 1rem;
+      }
+      
+      footer {
+        padding: 0.5rem 1rem;
+      }
+      
+      .stat-value {
+        font-size: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>📋 Kanban Board</h1>
+    </div>
+    <div class="filters">
+      <input type="text" id="search" placeholder="Search cards..." />
+      <select id="priority-filter">
+        <option value="All">All Priorities</option>
+        <option value="Low">Low</option>
+        <option value="Medium">Medium</option>
+        <option value="High">High</option>
+      </select>
+      <button id="theme-toggle">☀️ Light</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="board"></div>
+  </main>
+
+  <footer>
+    <div class="stat">
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-label">Total</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-overdue">0</div>
+      <div class="stat-label">Overdue</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-done">0</div>
+      <div class="stat-label">Done</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-rate">0%</div>
+      <div class="stat-label">Complete</div>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

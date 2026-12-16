@@ -1,0 +1,297 @@
+/* ------------------------------------------------------------------ */
+/*  Neon Dawn GP — HUD                                                */
+/* ------------------------------------------------------------------ */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0a0e1c;
+}
+
+#game {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.game-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #dfeaff;
+  user-select: none;
+  z-index: 10;
+}
+
+/* ---------------- panels ---------------- */
+
+.panel {
+  position: absolute;
+  background: rgba(8, 14, 30, 0.62);
+  border: 1px solid rgba(80, 220, 255, 0.35);
+  border-radius: 10px;
+  box-shadow: 0 0 18px rgba(46, 230, 255, 0.18), inset 0 0 24px rgba(46, 230, 255, 0.05);
+  backdrop-filter: blur(6px);
+}
+
+.hud-tl {
+  top: clamp(10px, 2vh, 20px);
+  left: clamp(10px, 1.5vw, 22px);
+  padding: clamp(8px, 1.4vh, 14px) clamp(12px, 1.6vw, 18px);
+  min-width: clamp(150px, 17vw, 230px);
+}
+
+.title {
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  font-size: clamp(13px, 1.6vw, 19px);
+  background: linear-gradient(90deg, #35e6ff, #ff5fa8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgba(46, 230, 255, 0.55));
+  margin-bottom: 6px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: clamp(12px, 1.3vw, 15px);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-row .lbl {
+  color: #7fa8d9;
+  letter-spacing: 0.18em;
+}
+
+.speedbox {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 6px;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+.speedbox #speedVal {
+  font-size: clamp(24px, 3.2vw, 40px);
+  font-weight: 700;
+  color: #eaffff;
+  text-shadow: 0 0 12px rgba(46, 230, 255, 0.8);
+}
+
+.speedbox .unit {
+  font-size: clamp(10px, 1vw, 13px);
+  color: #7fa8d9;
+  letter-spacing: 0.1em;
+}
+
+/* ---------------- controls hint ---------------- */
+
+.hud-bl {
+  bottom: clamp(10px, 2vh, 20px);
+  left: clamp(10px, 1.5vw, 22px);
+  padding: clamp(7px, 1.2vh, 12px) clamp(10px, 1.4vw, 16px);
+  font-size: clamp(10px, 1.05vw, 13px);
+  line-height: 1.55;
+  color: #a9c3e8;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 4px;
+  border: 1px solid rgba(127, 168, 217, 0.5);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: rgba(20, 30, 55, 0.8);
+  color: #dfeaff;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+  text-align: center;
+}
+
+/* ---------------- restart button ---------------- */
+
+.hud-restart {
+  pointer-events: auto;
+  position: absolute;
+  top: clamp(10px, 2vh, 20px);
+  right: clamp(10px, 1.5vw, 22px);
+  padding: clamp(7px, 1.2vh, 11px) clamp(12px, 1.4vw, 18px);
+  font-size: clamp(11px, 1.2vw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #dfeaff;
+  background: rgba(8, 14, 30, 0.62);
+  border: 1px solid rgba(80, 220, 255, 0.45);
+  border-radius: 9px;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(46, 230, 255, 0.2);
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.hud-restart:hover {
+  background: rgba(30, 60, 110, 0.75);
+  transform: translateY(-1px);
+}
+
+/* ---------------- toast ---------------- */
+
+.toast {
+  position: absolute;
+  top: clamp(70px, 12vh, 120px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 22px;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  font-size: clamp(13px, 1.7vw, 20px);
+  opacity: 0;
+  white-space: nowrap;
+}
+
+.toast.show {
+  animation: toastIn 1.5s ease forwards;
+}
+
+@keyframes toastIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-12px) scale(0.9);
+  }
+  14% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+  }
+}
+
+.toast--cp {
+  color: #7df9ff;
+  background: rgba(10, 26, 48, 0.75);
+  border: 1px solid rgba(46, 230, 255, 0.6);
+  text-shadow: 0 0 10px rgba(46, 230, 255, 0.9);
+}
+
+.toast--lap {
+  color: #ff9ad5;
+  background: rgba(40, 12, 38, 0.75);
+  border: 1px solid rgba(255, 95, 168, 0.6);
+  text-shadow: 0 0 10px rgba(255, 95, 168, 0.9);
+}
+
+.toast--warn {
+  color: #ffc46b;
+  background: rgba(48, 30, 8, 0.78);
+  border: 1px solid rgba(255, 178, 122, 0.65);
+  text-shadow: 0 0 10px rgba(255, 178, 122, 0.9);
+}
+
+/* ---------------- countdown overlay ---------------- */
+
+.center-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.big {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: clamp(72px, 16vw, 190px);
+  font-weight: 800;
+  color: #eaffff;
+  text-shadow: 0 0 34px rgba(46, 230, 255, 0.95), 0 0 90px rgba(46, 230, 255, 0.5);
+}
+
+.big.go {
+  color: #b8ffd9;
+  text-shadow: 0 0 34px rgba(125, 255, 178, 0.95), 0 0 90px rgba(125, 255, 178, 0.5);
+}
+
+/* ---------------- finish panel ---------------- */
+
+.finish-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  padding: clamp(18px, 3.4vh, 34px) clamp(26px, 4vw, 54px);
+  background: rgba(8, 14, 30, 0.82);
+  border: 1px solid rgba(80, 220, 255, 0.55);
+  border-radius: 16px;
+  box-shadow: 0 0 42px rgba(46, 230, 255, 0.3);
+}
+
+.finish-title {
+  font-size: clamp(20px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  background: linear-gradient(90deg, #35e6ff, #ff5fa8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(46, 230, 255, 0.6));
+}
+
+.finish-label {
+  margin-top: 10px;
+  color: #7fa8d9;
+  letter-spacing: 0.3em;
+  font-size: clamp(11px, 1.2vw, 14px);
+}
+
+.finish-time {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: clamp(30px, 5vw, 64px);
+  font-weight: 700;
+  color: #eaffff;
+  text-shadow: 0 0 18px rgba(46, 230, 255, 0.85);
+  margin-bottom: 16px;
+}
+
+.finish-btn {
+  position: static;
+  display: inline-block;
+  font-size: clamp(13px, 1.5vw, 17px);
+  padding: 10px 22px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------------- narrow viewports ---------------- */
+
+@media (max-width: 640px) {
+  .hud-tl {
+    min-width: 138px;
+  }
+  .hud-bl {
+    max-width: calc(100vw - 20px);
+  }
+}

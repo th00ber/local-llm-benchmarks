@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Arcade Racing</title>
+    <style>
+      body { margin: 0; overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
+      canvas { display: block; }
+      #hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        padding: 16px;
+        color: white;
+        pointer-events: none;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+      }
+      #hud h1 { margin: 0 0 8px 0; font-size: 24px; }
+      #stats { display: flex; gap: 20px; flex-wrap: wrap; font-size: 18px; }
+      #instructions {
+        position: absolute;
+        bottom: 16px;
+        left: 16px;
+        color: white;
+        background: rgba(0,0,0,0.6);
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 14px;
+        max-width: 400px;
+      }
+      #restartBtn {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        padding: 10px 20px;
+        font-size: 16px;
+        background: #ff4444;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #restartBtn:hover { background: #ff6666; }
+      #complete {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0,0,0,0.9);
+        color: white;
+        padding: 40px;
+        border-radius: 12px;
+        text-align: center;
+        display: none;
+      }
+      #complete h2 { margin: 0 0 16px 0; font-size: 36px; }
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <h1>3D Arcade Racing</h1>
+      <div id="stats">
+        <span id="lap">Lap 1 / 3</span>
+        <span id="time">00:00.000</span>
+        <span id="speed">Speed: 0</span>
+      </div>
+    </div>
+    <button id="restartBtn">Restart (R)</button>
+    <div id="instructions">
+      Z / ↑ Accelerate<br/>
+      S / ↓ Brake/Reverse<br/>
+      Q / ← Steer Left<br/>
+      D / → Steer Right<br/>
+      R Restart
+    </div>
+    <div id="complete">
+      <h2>Race Complete!</h2>
+      <p id="finalTime">Time: 00:00.000</p>
+      <p>Press R to restart</p>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

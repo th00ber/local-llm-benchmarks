@@ -1,0 +1,673 @@
+/* ============================================================
+   Kanban Board — Dark/Light themes, glassmorphism, animations
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   Theme variables
+   ------------------------------------------------------------ */
+:root,
+[data-theme='dark'] {
+  --bg: #0f1117;
+  --bg-gradient: radial-gradient(1200px 600px at 20% -10%, #1e2436 0%, #0f1117 55%);
+  --text: #e5e7eb;
+  --text-muted: #9ca3af;
+  --panel: rgba(255, 255, 255, 0.06);
+  --panel-strong: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.12);
+  --input-bg: rgba(0, 0, 0, 0.35);
+  --accent: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.25);
+  --danger: #f87171;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --card-bg: rgba(255, 255, 255, 0.05);
+  --badge-low-bg: rgba(34, 197, 94, 0.18);
+  --badge-low-fg: #4ade80;
+  --badge-medium-bg: rgba(245, 158, 11, 0.18);
+  --badge-medium-fg: #fbbf24;
+  --badge-high-bg: rgba(239, 68, 68, 0.18);
+  --badge-high-fg: #f87171;
+}
+
+[data-theme='light'] {
+  --bg: #eef1f6;
+  --bg-gradient: radial-gradient(1200px 600px at 20% -10%, #ffffff 0%, #e6eaf2 55%);
+  --text: #1e293b;
+  --text-muted: #64748b;
+  --panel: rgba(255, 255, 255, 0.6);
+  --panel-strong: rgba(255, 255, 255, 0.8);
+  --border: rgba(15, 23, 42, 0.12);
+  --input-bg: rgba(255, 255, 255, 0.9);
+  --accent: #4f46e5;
+  --accent-soft: rgba(79, 70, 229, 0.2);
+  --danger: #dc2626;
+  --shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --card-bg: rgba(255, 255, 255, 0.75);
+  --badge-low-bg: rgba(34, 197, 94, 0.15);
+  --badge-low-fg: #15803d;
+  --badge-medium-bg: rgba(245, 158, 11, 0.18);
+  --badge-medium-fg: #b45309;
+  --badge-high-bg: rgba(239, 68, 68, 0.15);
+  --badge-high-fg: #b91c1c;
+}
+
+/* ------------------------------------------------------------
+   Base layout
+   ------------------------------------------------------------ */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ------------------------------------------------------------
+   Header
+   ------------------------------------------------------------ */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-input,
+.priority-filter {
+  font: inherit;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-input {
+  width: 220px;
+}
+
+.search-input:focus,
+.priority-filter:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.priority-filter option {
+  color: #111827;
+}
+
+.theme-toggle {
+  font-size: 1.1rem;
+  background: var(--panel-strong);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.theme-toggle:hover {
+  transform: scale(1.08);
+}
+
+/* ------------------------------------------------------------
+   Board & columns — glassmorphism panels
+   ------------------------------------------------------------ */
+.board {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  padding-bottom: 90px; /* room for the fixed stats bar */
+  overflow-x: auto; /* horizontal scroll on small screens */
+}
+
+.column {
+  flex: 0 0 290px;
+  width: 290px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 190px);
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Drop-zone highlight + pulse while dragging over a column */
+.column.drag-over {
+  border-color: var(--accent);
+  animation: dropzone-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes dropzone-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-soft), var(--shadow);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--accent-soft), var(--shadow);
+  }
+}
+
+/* Refusal shake when deleting a non-empty column */
+.column.shake {
+  animation: shake 0.35s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+}
+
+.column-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 10px;
+}
+
+.column-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
+  flex: 1;
+  cursor: text;
+  user-select: none;
+}
+
+.column-count {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--panel-strong);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.column-delete {
+  opacity: 0; /* visible on column hover only */
+  background: none;
+  border: none;
+  color: var(--danger);
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.column:hover .column-delete {
+  opacity: 0.8;
+}
+
+.column-delete:hover {
+  opacity: 1 !important;
+  background: var(--panel-strong);
+}
+
+.column-rename-input {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 4px 8px;
+  width: 100%;
+  outline: none;
+}
+
+/* ------------------------------------------------------------
+   Cards
+   ------------------------------------------------------------ */
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 40px;
+  padding: 2px;
+  /* Reserve space for the scrollbar so inserting the drop indicator
+     does not make a scrollbar appear/disappear mid-drag (flicker). */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: var(--border) transparent;
+}
+
+/* ------------------------------------------------------------
+   Slim themed scrollbars for card lists.
+   Without this, Windows paints its native scrollbar (track +
+   arrows) — sometimes even when there is nothing to scroll
+   (OS "always show scrollbars" setting), leaving an ugly bar
+   in columns that just became empty.
+   ------------------------------------------------------------ */
+.card-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.card-list::-webkit-scrollbar-track {
+  background: transparent; /* nothing painted when there is no overflow */
+}
+
+.card-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.card-list::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Hide the ugly native up/down arrow buttons */
+.card-list::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* Same treatment for the horizontal board scrollbar */
+.board {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.board::-webkit-scrollbar {
+  height: 8px;
+}
+
+.board::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.board::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+.board::-webkit-scrollbar-button {
+  display: none;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
+}
+
+/* Hover lift */
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.card:active {
+  cursor: grabbing;
+}
+
+/* Drag ghost */
+.card.dragging {
+  opacity: 0.45;
+  transform: rotate(2deg);
+}
+
+/* Fade-out when deleted */
+.card.removing {
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+}
+
+/* Done column → muted + strikethrough */
+.card.card-done {
+  opacity: 0.6;
+  filter: saturate(0.5);
+}
+
+.card.card-done .card-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 0;
+  flex: 1;
+  word-break: break-word;
+}
+
+.card-delete {
+  opacity: 0; /* visible on card hover only */
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 2px 5px;
+  border-radius: 6px;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.card:hover .card-delete {
+  opacity: 0.7;
+}
+
+.card-delete:hover {
+  opacity: 1 !important;
+  background: var(--panel-strong);
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+/* Soft pill-shaped priority badges */
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.badge-low {
+  background: var(--badge-low-bg);
+  color: var(--badge-low-fg);
+}
+
+.badge-medium {
+  background: var(--badge-medium-bg);
+  color: var(--badge-medium-fg);
+}
+
+.badge-high {
+  background: var(--badge-high-bg);
+  color: var(--badge-high-fg);
+}
+
+.card-due {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Overdue due date: red + warning icon (icon set in JS) */
+.card-due.overdue {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Collapsible description */
+.card-desc summary {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  margin-top: 8px;
+  user-select: none;
+}
+
+.card-desc p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+
+/* Insertion indicator for drag & drop */
+.drop-indicator {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  flex-shrink: 0;
+}
+
+/* ------------------------------------------------------------
+   Add card button + inline mini form
+   ------------------------------------------------------------ */
+.add-card-btn {
+  margin-top: 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 8px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.add-card-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.card-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--panel-strong);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.card-form input,
+.card-form select,
+.card-form textarea {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  outline: none;
+  width: 100%;
+  resize: vertical;
+}
+
+.card-form input:focus,
+.card-form select:focus,
+.card-form textarea:focus {
+  border-color: var(--accent);
+}
+
+.form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.form-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.btn-primary,
+.btn-ghost {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.15);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.btn-ghost:hover {
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------
+   Add column
+   ------------------------------------------------------------ */
+.add-column-wrap {
+  flex: 0 0 220px;
+  padding-top: 4px;
+}
+
+.add-column-btn {
+  width: 100%;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.add-column-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.new-column-input {
+  width: 100%;
+  border-radius: 12px;
+}
+
+/* ------------------------------------------------------------
+   Statistics bar (fixed at the bottom of the viewport)
+   ------------------------------------------------------------ */
+.stats-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  padding: 12px 24px;
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--border);
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.stat-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-danger .stat-value {
+  color: var(--danger);
+}
+
+.stat-ok .stat-value {
+  color: var(--badge-low-fg);
+}
+
+.stat-accent .stat-value {
+  color: var(--accent);
+}
+
+/* ------------------------------------------------------------
+   Responsive tweaks
+   ------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .app-header {
+    padding: 12px 16px;
+  }
+
+  .search-input {
+    width: 140px;
+  }
+
+  .board {
+    padding: 16px;
+    padding-bottom: 100px;
+  }
+
+  .stats-bar {
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+}

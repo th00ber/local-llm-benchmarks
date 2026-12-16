@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanban Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">▦</span>
+      <div class="brand-text">
+        <h1>Kanban</h1>
+        <p>Personal task manager</p>
+      </div>
+    </div>
+    <div class="controls">
+      <input id="search-input" class="search-input" type="search" placeholder="Search cards…" aria-label="Search cards" />
+      <select id="priority-filter" class="priority-filter" aria-label="Filter by priority">
+        <option value="All">All priorities</option>
+        <option value="Low">Low</option>
+        <option value="Medium">Medium</option>
+        <option value="High">High</option>
+      </select>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <span class="theme-icon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="board" class="board" aria-label="Kanban board"></main>
+
+  <footer id="stats-bar" class="stats-bar" aria-label="Board statistics"></footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kanban Board</title>
+
+  <!-- Modern font: Inter from Google Fonts (CDN allowed) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ==========================================================
+       Design tokens — Dark theme (default) & Light theme
+       ========================================================== */
+    :root { color-scheme: dark; }
+
+    [data-theme="dark"] {
+      --bg: #0f1117;
+      --glow-1: rgba(99, 102, 241, 0.16);
+      --glow-2: rgba(56, 189, 248, 0.10);
+      --text: #e7eaf0;
+      --text-muted: #98a1b3;
+      --header-bg: rgba(15, 17, 23, 0.72);
+      --glass-bg: rgba(255, 255, 255, 0.055);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-border-strong: rgba(255, 255, 255, 0.24);
+      --card-bg: rgba(255, 255, 255, 0.07);
+      --card-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      --field-bg: rgba(255, 255, 255, 0.06);
+      --accent: #7c9aff;
+      --accent-soft: rgba(124, 154, 255, 0.38);
+      --danger: #ff6b6b;
+      --ok: #3ddc97;
+      --badge-low-bg: rgba(61, 220, 151, 0.14);
+      --badge-low-fg: #4ade9f;
+      --badge-med-bg: rgba(255, 180, 84, 0.14);
+      --badge-med-fg: #ffb454;
+      --badge-high-bg: rgba(255, 107, 107, 0.16);
+      --badge-high-fg: #ff8080;
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #eef1f7;
+      --glow-1: rgba(99, 102, 241, 0.16);
+      --glow-2: rgba(56, 189, 248, 0.12);
+      --text: #1b2230;
+      --text-muted: #5c6675;
+      --header-bg: rgba(255, 255, 255, 0.72);
+      --glass-bg: rgba(255, 255, 255, 0.58);
+      --glass-border: rgba(23, 32, 56, 0.10);
+      --glass-border-strong: rgba(23, 32, 56, 0.24);
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-shadow: 0 8px 22px rgba(35, 48, 90, 0.14);
+      --field-bg: rgba(255, 255, 255, 0.92);
+      --accent: #4f6ef7;
+      --accent-soft: rgba(79, 110, 247, 0.35);
+      --danger: #dc2626;
+      --ok: #15803d;
+      --badge-low-bg: rgba(21, 128, 61, 0.12);
+      --badge-low-fg: #15803d;
+      --badge-med-bg: rgba(180, 83, 9, 0.14);
+      --badge-med-fg: #b45309;
+      --badge-high-bg: rgba(220, 38, 38, 0.12);
+      --badge-high-fg: #dc2626;
+    }
+
+    /* ==========================================================
+       Base & layout
+       ========================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Soft ambient glows behind the glass panels */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(60rem 42rem at 12% -10%, var(--glow-1), transparent 60%),
+        radial-gradient(52rem 38rem at 108% 18%, var(--glow-2), transparent 55%);
+      pointer-events: none;
+    }
+
+    /* ==========================================================
+       Header (brand · search · priority filter · theme toggle)
+       ========================================================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 13px 22px;
+      border-bottom: 1px solid var(--glass-border);
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 10;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .logo {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      display: grid; place-items: center;
+      font-size: 15px;
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--accent-soft);
+    }
+
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    #search, select#priority-filter {
+      font: inherit;
+      color: var(--text);
+      background: var(--field-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #search { width: min(320px, 62vw); }
+    #search::placeholder { color: var(--text-muted); }
+
+    #search:focus, select#priority-filter:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .icon-btn {
+      font: inherit;
+      cursor: pointer;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 9px;
+      line-height: 1;
+      transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .icon-btn:hover { background: var(--glass-bg); color: var(--text); }
+
+    #theme-toggle { font-size: 16px; border: 1px solid var(--glass-border); }
+
+    /* ==========================================================
+       Board — horizontal scroll area with glass columns
+       ========================================================== */
+    #board-wrap {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      gap: 16px;
+      padding: 18px 22px calc(74px + 18px); /* room for the fixed stats bar */
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    #columns { display: flex; align-items: stretch; gap: 16px; height: 100%; }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px) saturate(1.35);
+      -webkit-backdrop-filter: blur(14px) saturate(1.35);
+      border: 1px solid var(--glass-border);
+    }
+
+    .column {
+      width: 296px;
+      min-width: 296px;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    [data-theme="light"] .column { box-shadow: 0 10px 30px rgba(35, 48, 90, 0.10); }
+
+    /* Drop-zone highlight + pulse while a card is dragged over it */
+    .column.drag-over {
+      border-color: var(--accent);
+      animation: drop-pulse 1.4s ease-out infinite;
+    }
+
+    @keyframes drop-pulse {
+      0%   { box-shadow: 0 0 0 0 var(--accent-soft); }
+      70%  { box-shadow: 0 0 0 12px transparent; }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+
+    .column-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 14px 9px;
+    }
+
+    .column-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: default;
+    }
+
+    .column-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 1px 9px;
+    }
+
+    /* Trash icon: only rendered for empty columns, revealed on hover */
+    .column-trash { opacity: 0; font-size: 13px; }
+    .column:hover .column-trash { opacity: 1; }
+    .column-trash:hover { color: var(--danger); }
+
+    /* Inline rename input (replaces the title) */
+    .rename-input {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      width: 100%;
+      color: var(--text);
+      background: var(--field-bg);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 3px 8px;
+      outline: none;
+    }
+
+    /* ==========================================================
+       Cards
+       ========================================================== */
+    .cards {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 6px 12px 8px;
+      min-height: 40px; /* keep a droppable area even when empty */
+    }
+
+    .card {
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 10px 12px 11px;
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease,
+                  opacity 0.2s ease, border-color 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px); /* hover lift */
+      box-shadow: var(--card-shadow);
+      border-color: var(--glass-border-strong);
+    }
+
+    .card:active { cursor: grabbing; }
+
+    /* Drag ghost while the native drag is in progress */
+    .card.dragging { opacity: 0.45; transform: scale(0.98); }
+
+    /* Fade-out before a card is actually removed */
+    .card.removing { opacity: 0; transform: scale(0.92); pointer-events: none; }
+
+    /* Cards in the Done column: muted + strikethrough title */
+    .card--done { filter: saturate(0.55); opacity: 0.85; }
+    .card--done .card-title { text-decoration: line-through; color: var(--text-muted); }
+
+    .card-meta { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+
+    /* Priority badges — soft pills, colour coded */
+    .badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 2.5px 10px;
+      border-radius: 999px;
+    }
+    .badge--low    { background: var(--badge-low-bg);   color: var(--badge-low-fg); }
+    .badge--medium { background: var(--badge-med-bg);   color: var(--badge-med-fg); }
+    .badge--high   { background: var(--badge-high-bg);  color: var(--badge-high-fg); }
+
+    /* Due date chip — red + ⚠️ when overdue */
+    .due { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+    .due--overdue { color: var(--danger); font-weight: 600; }
+
+    /* Card delete button — appears on hover */
+    .card-delete { margin-left: auto; opacity: 0; font-size: 12px; padding: 3px 7px; }
+    .card:hover .card-delete, .card-delete:focus-visible { opacity: 1; }
+    .card-delete:hover { color: var(--danger); background: var(--badge-high-bg); }
+
+    .card-title { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.4; word-break: break-word; }
+
+    /* Collapsible description (smooth grid-rows animation) */
+    .desc-toggle {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      background: none;
+      border: none;
+      padding: 6px 0 0;
+      cursor: pointer;
+    }
+    .desc-toggle:hover { text-decoration: underline; }
+
+    .card-desc-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.2s ease; }
+    .card-desc-wrap.open { grid-template-rows: 1fr; }
+    .card-desc-wrap > div { overflow: hidden; }
+
+    .card-desc { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); word-break: break-word; }
+
+    /* ==========================================================
+       Drag & drop insertion indicator
+       ========================================================== */
+    .drop-indicator {
+      height: 4px;
+      border-radius: 999px;
+      margin: -3px 2px;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      box-shadow: 0 0 10px var(--accent-soft);
+      pointer-events: none;
+    }
+
+    /* ==========================================================
+       Add-card mini-form & buttons
+       ========================================================== */
+    .add-card-area { padding: 4px 12px 12px; }
+
+    .add-card-btn, .add-column-btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .add-card-btn:hover { background: var(--glass-bg); color: var(--text); }
+
+    #add-column-zone { display: flex; align-items: stretch; min-width: 240px; width: 240px; }
+
+    .add-column-btn {
+      width: 100%;
+      border: 1.5px dashed var(--glass-border-strong);
+      background: transparent;
+      text-align: center;
+      font-size: 14px;
+      padding: 16px;
+    }
+
+    .add-column-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    .card-form, .add-column-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; }
+    .add-column-form { height: fit-content; margin-top: 0; }
+
+    .card-form input[type="text"],
+    .card-form select,
+    .card-form input[type="date"],
+    .card-form textarea,
+    .add-column-form input {
+      font: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--field-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      outline: none;
+      width: 100%;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card-form textarea { resize: vertical; min-height: 44px; }
+
+    .card-form input:focus, .card-form select:focus, .card-form textarea:focus,
+    .add-column-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    .invalid { border-color: var(--danger) !important; box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.25) !important; }
+
+    .form-actions { display: flex; gap: 8px; margin-top: 2px; }
+
+    .btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9px;
+      padding: 7px 14px;
+      cursor: pointer;
+      border: 1px solid var(--glass-border);
+      background: var(--field-bg);
+      color: var(--text);
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover { filter: brightness(1.12); }
+    .btn:active { transform: scale(0.97); }
+
+    .btn--primary { background: var(--accent); border-color: transparent; color: #fff; }
+
+    /* ==========================================================
+       Statistics bar — fixed at the very bottom of the viewport
+       ========================================================== */
+    #stats-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(18px, 5vw, 56px);
+      padding: 11px 16px;
+      border-top: 1px solid var(--glass-border);
+      background: var(--header-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .stat { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+
+    .stat-value { font-size: 17px; font-weight: 800; letter-spacing: 0.3px; }
+
+    #stat-overdue.is-alert { color: var(--danger); }
+    #stat-done { color: var(--ok); }
+
+    /* ==========================================================
+       Scrollbars (subtle, themed)
+       ========================================================== */
+    .cards::-webkit-scrollbar, #board-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+    .cards::-webkit-scrollbar-thumb, #board-wrap::-webkit-scrollbar-thumb {
+      background: var(--glass-border-strong);
+      border-radius: 999px;
+    }
+    .cards::-webkit-scrollbar-track, #board-wrap::-webkit-scrollbar-track { background: transparent; }
+
+    /* ==========================================================
+       Responsive — columns scroll horizontally on small screens
+       ========================================================== */
+    @media (max-width: 640px) {
+      .topbar { padding: 10px 14px; }
+      #board-wrap { padding: 12px 14px calc(96px + 12px); gap: 12px; }
+      #columns { gap: 12px; }
+      .column, #add-column-zone { width: 262px; min-width: 262px; }
+      #stats-bar { flex-wrap: wrap; gap: 8px 20px; padding: 9px 12px; }
+      .stat-value { font-size: 15px; }
+    }
+
+    /* Respect reduced-motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ================= Header ================= -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">▦</span>
+      <h1>Kanban Board</h1>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search cards by title…" aria-label="Search cards by title" autocomplete="off" />
+      <select id="priority-filter" aria-label="Filter by priority">
+        <option value="all">All priorities</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+      <button id="theme-toggle" class="icon-btn" aria-label="Switch theme">☀️</button>
+    </div>
+  </header>
+
+  <!-- ================= Board ================= -->
+  <main id="board-wrap">
+    <div id="columns"></div>
+    <div id="add-column-zone"></div>
+  </main>
+
+  <!-- ================= Statistics bar (fixed bottom) ================= -->
+  <footer id="stats-bar" aria-label="Board statistics">
+    <div class="stat"><span class="stat-label">Total cards</span><span class="stat-value" id="stat-total">0</span></div>
+    <div class="stat"><span class="stat-label">Overdue</span><span class="stat-value" id="stat-overdue">0</span></div>
+    <div class="stat"><span class="stat-label">Done</span><span class="stat-value" id="stat-done">0</span></div>
+    <div class="stat"><span class="stat-label">Completion rate</span><span class="stat-value" id="stat-rate">0%</span></div>
+  </footer>
+
+  <!-- The build step inlines the bundled TypeScript app here. -->
+  <script id="app-bundle">/*__APP_BUNDLE__*/</script>
+</body>
+</html>

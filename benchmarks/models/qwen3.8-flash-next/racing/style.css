@@ -1,0 +1,325 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #05070c;
+  font-family: "Consolas", "Menlo", "Cascadia Mono", monospace;
+  color: #cfe8ff;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#app canvas {
+  display: block;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.panel {
+  position: absolute;
+  padding: 10px 14px;
+  background: rgba(6, 12, 22, 0.72);
+  border: 1px solid rgba(34, 204, 255, 0.35);
+  border-radius: 8px;
+  box-shadow: 0 0 18px rgba(0, 120, 200, 0.25);
+  backdrop-filter: blur(4px);
+}
+
+.panel-topleft {
+  top: 14px;
+  left: 14px;
+}
+
+.panel-topright {
+  top: 14px;
+  right: 14px;
+  text-align: right;
+}
+
+.panel-bottomleft {
+  bottom: 14px;
+  left: 14px;
+}
+
+.panel-bottomright {
+  bottom: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #22ccff;
+  text-shadow: 0 0 12px rgba(34, 204, 255, 0.7);
+}
+
+.subtitle {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #7fb8d8;
+  margin-top: 2px;
+}
+
+.lap {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.cp-row {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+}
+
+.pip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #123048;
+  border: 1px solid #22ccff;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.pip.done {
+  background: #22ff88;
+  box-shadow: 0 0 10px rgba(34, 255, 136, 0.8);
+}
+
+.label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #7fb8d8;
+}
+
+.time {
+  font-size: 26px;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+}
+
+.speed {
+  font-size: 24px;
+  font-weight: bold;
+  color: #22ccff;
+}
+
+.keys {
+  font-size: 12px;
+  color: #9fc3dd;
+}
+
+.keys b {
+  color: #22ccff;
+}
+
+#hud-restart {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  color: #05070c;
+  background: #22ccff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(34, 204, 255, 0.6);
+}
+
+#hud-restart:hover {
+  background: #55e0ff;
+}
+
+.toast {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 26px;
+  font-size: 20px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  background: rgba(6, 12, 22, 0.85);
+  border: 1px solid rgba(34, 204, 255, 0.5);
+  border-radius: 10px;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+.toast.warn {
+  border-color: rgba(255, 90, 60, 0.7);
+  color: #ff8855;
+}
+
+.toast.success {
+  border-color: rgba(34, 255, 136, 0.7);
+  color: #22ff88;
+}
+
+.start-hint {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  font-size: 18px;
+  color: #22ff88;
+  background: rgba(6, 12, 22, 0.7);
+  border: 1px solid rgba(34, 255, 136, 0.5);
+  border-radius: 10px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.start-hint.show {
+  opacity: 1;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.complete {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 6, 12, 0.62);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+
+.complete.show {
+  opacity: 1;
+}
+
+.complete-box {
+  text-align: center;
+  padding: 34px 44px;
+  background: rgba(8, 14, 26, 0.92);
+  border: 2px solid #22ccff;
+  border-radius: 14px;
+  box-shadow: 0 0 40px rgba(34, 204, 255, 0.5);
+}
+
+.complete-title {
+  font-size: 34px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  color: #22ff88;
+  text-shadow: 0 0 18px rgba(34, 255, 136, 0.7);
+}
+
+.complete-line {
+  margin-top: 18px;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: #7fb8d8;
+}
+
+.final-time {
+  margin-top: 6px;
+  font-size: 42px;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.45);
+}
+
+.complete-hint {
+  margin-top: 18px;
+  font-size: 13px;
+  color: #9fc3dd;
+}
+
+/* Portrait mobile (390px): stack the bottom panels, shrink HUD */
+@media (max-width: 480px) {
+  .panel {
+    padding: 8px 10px;
+    border-radius: 6px;
+  }
+
+  .title {
+    font-size: 16px;
+  }
+
+  .subtitle {
+    display: none;
+  }
+
+  .lap {
+    font-size: 13px;
+  }
+
+  .time {
+    font-size: 18px;
+  }
+
+  .speed {
+    font-size: 18px;
+  }
+
+  .panel-bottomleft {
+    bottom: 62px;
+    left: 10px;
+    right: 10px;
+    text-align: center;
+  }
+
+  .keys {
+    font-size: 10px;
+  }
+
+  .panel-bottomright {
+    bottom: 14px;
+    left: 10px;
+    right: 10px;
+    justify-content: space-between;
+  }
+
+  .toast {
+    font-size: 15px;
+    padding: 8px 16px;
+  }
+
+  .complete-title {
+    font-size: 22px;
+  }
+
+  .final-time {
+    font-size: 28px;
+  }
+
+  .complete-box {
+    padding: 20px 24px;
+  }
+}

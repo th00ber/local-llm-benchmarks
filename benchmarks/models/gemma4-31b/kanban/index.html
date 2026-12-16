@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban Board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+    <header class="app-header">
+        <h1>Kanban Board</h1>
+        <div class="controls">
+            <input type="text" id="search-bar" placeholder="Search cards..." />
+            <select id="priority-filter">
+                <option value="All">All Priorities</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+            </select>
+            <button id="theme-toggle" class="btn-icon">🌓 Theme</button>
+        </div>
+    </header>
+
+    <main id="board" class="board"></main>
+
+    <footer class="stats-bar">
+        <div class="stat-item">Total: <span id="stat-total">0</span></div>
+        <div class="stat-item">Overdue: <span id="stat-overdue">0</span></div>
+        <div class="stat-item">Done: <span id="stat-done">0</span></div>
+        <div class="stat-item">Completion: <span id="stat-rate">0%</span></div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

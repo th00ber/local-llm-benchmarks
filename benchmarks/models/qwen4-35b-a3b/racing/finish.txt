@@ -1,0 +1,1 @@
+Fin du projet : 08:06 (07/12) — polish visuel : soleil visible à l'horizon, ombres portées marquées (shadow maps), flaques d'huile plaquées au sol, bloom néon (UnrealBloomPass).

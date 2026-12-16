@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kanban Board</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="preload" as="style" onload="this.rel='stylesheet'">
+</head>
+<body class="dark-theme">
+<header>
+  <div>Kanban Board</div>
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Search by title..." />
+    <select id="priorityFilter"><option value="All">All</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option></select>
+  </div>
+  <button id="themeToggle">Light Mode</button>
+</header>
+<div id="boardContainer">
+  <div class="board" id="board"></div>
+  <button class="add-column-btn" id="addColumnBtn">＋ Add Column</button>
+</div>
+<footer class="stats" id="statsBar">Total:0 | Overdue:0 | Done:0 | Completion:0%</footer>
+<script>
+// Utility
+function $(sel){return document.querySelector(sel)}
+const STORAGE_KEY='kanbanState';
+let state={columns:{},cards:{}};
+let columnOrder=[];
+function load(){state=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');if(!state.columns||!state.cards){initDefault();}}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
+
+// Default state if none
+function initDefault(){
+  state={columns:{'Backlog':[],'To Do':[],'In Progress':[],'Done':[]},cards:{}};
+  columnOrder=['Backlog','To Do','In Progress','Done'];
+  const examples=[{title:'Welcome',priority:'Medium',due:new Date(Date.now()+86400000).toISOString().split('T')[0]},{title:'Setup Project',priority:'High',due:new Date(Date.now()-86400000).toISOString().split('T')[0]}];
+  examples.forEach((c,i)=>{const id=Math.random().toString(36).substr(2,9);state.cards[id]=Object.assign({id},c);
+    if(i<4){state.columns['Backlog'].push(id);}else if(i<8){state.columns['To Do'].push(id);}else if(i<12){state.columns['In Progress'].push(id);}else{state.columns['Done'].push(id);}
+  });
+  save();}
+
+function render(){
+  const board=$('#board');board.innerHTML='';
+  columnOrder.forEach(col=>{const colDiv=document.createElement('div');colDiv.className='column';colDiv.dataset.col=col;
+    // header
+    const header=document.createElement('div');header.className='column-header';
+    const title=document.createElement('span');title.textContent=col;title.contentEditable=true;title.style.cursor='text';
+    title.addEventListener('blur',e=>{renameColumn(col, e.target.textContent);});
+    header.appendChild(title);
+    const delBtn=document.createElement('button');delBtn.className='delete-column-btn';delBtn.innerHTML='🗑️';delBtn.onclick=e=>{if(state.columns[col].length===0){deleteColumn(col);}e.stopPropagation();};
+    header.appendChild(delBtn);
+    colDiv.appendChild(header);
+
+    // cards
+    const cardIds=state.columns[col]||[];
+    cardIds.forEach(id=>{const cardEl=createCardEl(state.cards[id]);colDiv.appendChild(cardEl);});
+
+    // add card button
+    const addBtn=document.createElement('button');addBtn.className='add-card-btn';addBtn.textContent='＋ Add Card';addBtn.onclick=e=>{showAddCardForm(col,e.target);} ;
+    colDiv.appendChild(addBtn);
+    board.appendChild(colDiv);
+  });}
+
+function createCardEl(card){const el=document.createElement('div');el.className='card';el.draggable=true;el.dataset.id=card.id;el.style.marginBottom='5px';
+  const title=document.createElement('div');title.textContent=card.title;title.style.fontWeight='bold';el.appendChild(title);
+  if(card.priority){const badge=document.createElement('span');badge.className='priority-badge';badge.textContent=card.priority;badge.style.padding='2px 4px';badge.style.borderRadius='3px';
+    const colMap={Low:'green',Medium:'#f0ad4e',High:'red'};badge.style.backgroundColor=colMap[card.priority]||'gray';badge.style.color='white';badge.style.marginLeft='5px';el.appendChild(badge);}
+  if(card.due){const due=document.createElement('div');due.textContent=card.due;due.style.fontSize='0.8em';if(new Date(card.due)<new Date()){due.style.color='red'}else{due.style.color='inherit'};el.appendChild(due);} 
+  const del=document.createElement('button');del.className='delete-card-btn';del.innerHTML='🗑️';del.onclick=e=>{removeCard(card.id);e.stopPropagation();};el.appendChild(del);
+
+  // drag events
+  el.addEventListener('dragstart',ev=>{ev.dataTransfer.setData('text/plain',card.id);ev.dataTransfer.effectAllowed='move';});
+  return el;}
+
+function showAddCardForm(col,btn){const form=document.createElement('div');form.style.marginTop='5px';
+  const titleIn= document.createElement('input');titleIn.placeholder='Title';titleIn.required=true;
+  const dueInp=document.createElement('input');dueInp.type='date';
+  const prioritySel=document.createElement('select');['Low','Medium','High'].forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;prioritySel.appendChild(o);});
+  const descTex=document.createElement('textarea');descTex.placeholder='Description';
+  const saveBtn=document.createElement('button');saveBtn.textContent='Save';
+  const cancelBtn=document.createElement('button');cancelBtn.textContent='Cancel';
+  form.append(titleIn,prioritySel,dueInp,descTex,document.createTextNode(' '),saveBtn,cancelBtn);
+  btn.parentNode.insertBefore(form,btn.nextSibling);
+  saveBtn.onclick=()=>{addCard(col,titleIn.value,prioritySel.value,dueInp.value,descTex.value);form.remove();};
+  cancelBtn.onclick=()=>{form.remove();}
+}
+
+function addCard(col,title,pid,due,desc){const id=Math.random().toString(36).substr(2,9);
+  state.cards[id]={id,title,priority:pid,due,description:desc};state.columns[col].push(id);save();render();updateStats();}
+
+function removeCard(id){Object.keys(state.columns).forEach(col=>{const idx=state.columns[col].indexOf(id);if(idx>-1){state.columns[col].splice(idx,1);} });delete state.cards[id];save();render();updateStats();}
+
+function renameColumn(oldName,newName){const ids=state.columns[oldName]||[];delete state.columns[oldName];state.columns[newName]=ids;columnOrder[columnOrder.indexOf(oldName)]=newName;save();render();}
+
+function deleteColumn(col){if(state.columns[col].length===0){delete state.columns[col];columnOrder=columnOrder.filter(c=>c!==col);save();render();}}
+
+function showAddColumnForm(){const btn=$('#addColumnBtn');btn.disabled=true;const input=document.createElement('input');input.type='text';input.placeholder='New column name';const save=document.createElement('button');save.textContent='Save';const cancel=document.createElement('button');cancel.textContent='Cancel';btn.parentNode.insertBefore(input, btn.nextSibling);btn.parentNode.insertBefore(save, input.nextSibling);btn.parentNode.insertBefore(cancel, save.nextSibling);
+  const container=btn.parentNode; // reposition
+  function finish(){const name=input.value.trim();if(name){columnOrder.push(name);state.columns[name]=[];save();render();}input.remove();save.remove();cancel.remove();btn.disabled=false;} 
+  save.onclick=finish; cancel.onclick=()=>{input.remove();save.remove();cancel.remove();btn.disabled=false;};}
+
+// Add Column Button handling
+$('#addColumnBtn').onclick=showAddColumnForm;
+
+// Search and filter
+$('#searchInput').oninput=e=>{applyFilters();}
+$('#priorityFilter').onchange=e=>{applyFilters();}
+function applyFilters(){const search=$('#searchInput').value.toLowerCase();const priority=$('#priorityFilter').value;Object.values(state.cards).forEach(c=>{let el=document.querySelector(`.card[data-id="${c.id}"]`);if(!el)return;let visible=c.title.toLowerCase().includes(search) && (priority==='All' || c.priority===priority);if(visible){el.style.display='';}else{el.style.display='none';}})}
+
+// Drag & Drop handlers
+const board=document.getElementById('board');board.addEventListener('dragover',e=>{e.preventDefault();});board.addEventListener('drop',e=>{e.preventDefault();const data=e.dataTransfer.getData('text/plain'); const cardEl=document.querySelector(`.card[data-id="${data}"]`); if(!cardEl)return; // find target column
+  const colEl= e.target.closest('.column'); if(!colEl) return; const newCol=colEl.dataset.col; const oldCol=getColumnOfCard(data); moveCard(data,oldCol,newCol,e.clientY);} );
+function getColumnOfCard(id){return Object.keys(state.columns).find(col=>state.columns[col].includes(id));}
+function moveCard(id,from,to,yPos){const fromIdx=state.columns[from].indexOf(id); state.columns[from].splice(fromIdx,1);
+  const colDiv=document.querySelector(`.column[data-col="${to}"]`);
+  const cardsInCol=colDiv.querySelectorAll('.card'); let insertBefore=null; cardsInCol.forEach(c=>{const rect=c.getBoundingClientRect(); if(yPos<rect.top+rect.height/2){insertBefore=c;break;}}); if(insertBefore){colDiv.insertBefore(document.querySelector(`.card[data-id="${id}"]`),insertBefore);} else{colDiv.appendChild(document.querySelector(`.card[data-id="${id}"]`));}
+  state.columns[to].splice(state.columns[from].indexOf(id)+1,0,id); // adjust order
+  save();render();updateStats();}
+
+function updateStats(){const total=Object.keys(state.cards).length; const overdue=Object.values(state.cards).filter(c=>c.due && new Date(c.due)<new Date()).length; const done=state.columns['Done']?state.columns['Done'].length:0; const completion=total>0?(done/total*100).toFixed(1):'0'; $('#statsBar').textContent=`Total:${total} | Overdue:${overdue} | Done:${done} | Completion:${completion}%`;}
+
+// Theme toggle
+$('#themeToggle').onclick=e=>{document.body.classList.toggle('light-theme');document.body.classList.toggle('dark-theme');e.target.textContent=document.body.classList.contains('light-theme')?'Dark Mode':'Light Mode';};
+
+load();render();updateStats();applyFilters();
+</script>
+</body>
+</html>

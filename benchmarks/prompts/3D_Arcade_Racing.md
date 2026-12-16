@@ -72,7 +72,7 @@ The interface must:
 
 ### 5. Visual presentation
 
-Make your own creative decisions about the game's aesthetic. Recommanded mid-poly to high-poly, futuristic neon. The time of the day is early morning with a low-angled sunlight.
+Make your own creative decisions about the game's aesthetic. Recommanded high-poly, futuristic neon. The time of the day is early morning with a low-angled sunlight.
 
 The following are **not prescribed**: track layout, car design, colors, environment, lighting style, and decorative effects. Choose these yourself.
 

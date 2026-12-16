@@ -1,0 +1,23 @@
+{
+  "name": "kanban",
+  "version": "1.0.0",
+  "description": "A fully functional Kanban board (dark/light theme, drag & drop, localStorage persistence)",
+  "scripts": {
+    "start": "vite",
+    "dev": "vite",
+    "test": "vitest run",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "kanban-board",
+  "version": "1.0.0",
+  "description": "Kanban board with drag & drop",
+  "scripts": {
+    "start": "vite --port 8081",
+    "dev": "vite --port 8081",
+    "test": "vitest run",
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.5",
+    "vite": "^5.0.12",
+    "vitest": "^1.3.1"
+  }
+}

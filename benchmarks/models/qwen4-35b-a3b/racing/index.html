@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Neon Dawn GP — 3D Arcade Racing</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- HUD -->
+      <div id="hud">
+        <div id="hud-top">
+          <div id="hud-panel-left" class="hud-panel">
+            <div id="game-title">NEON DAWN GP</div>
+            <div class="hud-row"><span class="hud-label">LAP</span><span id="hud-lap">1 / 3</span></div>
+            <div class="hud-row"><span class="hud-label">TIME</span><span id="hud-time">0:00.000</span></div>
+            <div class="hud-row"><span class="hud-label">SPEED</span><span><span id="hud-speed">0</span> km/h</span></div>
+            <div class="hud-row"><span class="hud-label">CHECKPOINTS</span><span id="hud-checkpoints">0 / 4</span></div>
+          </div>
+          <div id="hud-panel-right" class="hud-panel">
+            <div class="hud-label">LAP TIMES</div>
+            <div id="hud-lap-times">—</div>
+            <button id="restart-btn" type="button">RESTART (R)</button>
+          </div>
+        </div>
+        <div id="toast-container"></div>
+        <div id="hud-instructions" class="hud-panel">
+          <span class="key">W / ↑</span> accelerate &nbsp;
+          <span class="key">S / ↓</span> brake / reverse &nbsp;
+          <span class="key">Q / ←</span> steer left &nbsp;
+          <span class="key">D / →</span> steer right &nbsp;
+          <span class="key">R</span> restart
+        </div>
+      </div>
+
+      <!-- Race complete overlay -->
+      <div id="finish-overlay" class="hidden">
+        <div id="finish-card">
+          <h1>RACE COMPLETE</h1>
+          <div id="finish-total" class="finish-time"></div>
+          <div id="finish-best" class="finish-sub"></div>
+          <div id="finish-laps" class="finish-sub"></div>
+          <button id="finish-restart-btn" type="button">RACE AGAIN (R)</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
